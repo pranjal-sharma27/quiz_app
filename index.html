@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>QuizMaster — CSE Edition</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0f1117;
+  --surface:#1a1d27;
+  --border:#2a2d3e;
+  --accent:#6c63ff;
+  --accent2:#ff6584;
+  --green:#43d98c;
+  --red:#ff5e5e;
+  --text:#eaeaf0;
+  --muted:#8b8fa8;
+}
+body{
+  background:var(--bg);color:var(--text);
+  font-family:'Segoe UI',system-ui,sans-serif;
+  min-height:100vh;display:flex;align-items:center;justify-content:center;
+  padding:20px;
+}
+
+.app{width:100%;max-width:640px}
+
+/* ── SCREENS ── */
+.screen{display:none;animation:fadeIn .35s ease}
+.screen.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── START SCREEN ── */
+.start-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:20px;padding:40px;text-align:center;
+}
+.logo-icon{
+  width:72px;height:72px;border-radius:18px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  display:flex;align-items:center;justify-content:center;
+  font-size:34px;margin:0 auto 20px;
+  box-shadow:0 8px 32px rgba(108,99,255,.35);
+}
+.start-card h1{font-size:28px;font-weight:700;margin-bottom:8px}
+.start-card p{color:var(--muted);font-size:15px;line-height:1.6;margin-bottom:28px}
+.stats-row{
+  display:flex;gap:12px;margin-bottom:32px;
+}
+.stat-box{
+  flex:1;background:var(--bg);border:1px solid var(--border);
+  border-radius:12px;padding:14px 10px;text-align:center;
+}
+.stat-box .val{font-size:22px;font-weight:700;color:var(--accent)}
+.stat-box .lbl{font-size:11px;color:var(--muted);margin-top:3px}
+
+.category-grid{
+  display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:28px;
+}
+.cat-btn{
+  background:var(--bg);border:1.5px solid var(--border);
+  color:var(--muted);border-radius:12px;padding:12px;
+  font-size:13px;cursor:pointer;transition:all .2s;text-align:left;
+}
+.cat-btn:hover,.cat-btn.selected{
+  border-color:var(--accent);color:var(--text);
+  background:rgba(108,99,255,.08);
+}
+.cat-btn .cat-icon{font-size:20px;display:block;margin-bottom:6px}
+
+.btn-start{
+  width:100%;padding:15px;
+  background:linear-gradient(135deg,var(--accent),#8b5cf6);
+  color:#fff;border:none;border-radius:12px;
+  font-size:16px;font-weight:700;cursor:pointer;
+  transition:opacity .2s,transform .15s;
+  box-shadow:0 4px 20px rgba(108,99,255,.4);
+}
+.btn-start:hover{opacity:.9;transform:translateY(-1px)}
+.btn-start:active{transform:translateY(0)}
+
+/* ── QUIZ SCREEN ── */
+.quiz-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.q-counter{font-size:13px;color:var(--muted);font-weight:600}
+.q-counter span{color:var(--text)}
+
+/* timer ring */
+.timer-ring{position:relative;width:56px;height:56px}
+.timer-ring svg{transform:rotate(-90deg)}
+.timer-ring circle{fill:none;stroke-width:4}
+.timer-ring .bg{stroke:var(--border)}
+.timer-ring .fg{stroke:var(--accent);stroke-dasharray:141;stroke-dashoffset:0;transition:stroke-dashoffset .9s linear,stroke .3s}
+.timer-num{
+  position:absolute;inset:0;display:flex;
+  align-items:center;justify-content:center;
+  font-size:16px;font-weight:700;
+}
+
+.score-badge{
+  background:var(--bg);border:1px solid var(--border);
+  border-radius:10px;padding:8px 14px;
+  font-size:13px;color:var(--muted);
+}
+.score-badge span{color:var(--accent);font-weight:700}
+
+/* progress bar */
+.progress-bar{height:4px;background:var(--border);border-radius:2px;margin-bottom:28px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:2px;transition:width .4s ease}
+
+.question-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:16px;padding:28px;margin-bottom:16px;
+}
+.q-tag{
+  display:inline-block;font-size:11px;font-weight:600;letter-spacing:.8px;
+  color:var(--accent);background:rgba(108,99,255,.12);
+  padding:4px 10px;border-radius:6px;margin-bottom:14px;
+}
+.q-text{font-size:18px;font-weight:600;line-height:1.5;color:var(--text)}
+
+.options{display:flex;flex-direction:column;gap:10px}
+.option{
+  background:var(--bg);border:1.5px solid var(--border);
+  border-radius:12px;padding:14px 18px;
+  font-size:15px;cursor:pointer;
+  display:flex;align-items:center;gap:14px;
+  transition:border-color .2s,background .2s;
+  text-align:left;color:var(--text);
+  position:relative;overflow:hidden;
+}
+.option:hover:not(:disabled){border-color:var(--accent);background:rgba(108,99,255,.06)}
+.option .opt-label{
+  width:30px;height:30px;border-radius:8px;
+  background:var(--border);display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:700;flex-shrink:0;
+  transition:background .2s,color .2s;
+}
+.option.correct{border-color:var(--green);background:rgba(67,217,140,.08)}
+.option.correct .opt-label{background:var(--green);color:#000}
+.option.wrong{border-color:var(--red);background:rgba(255,94,94,.08)}
+.option.wrong .opt-label{background:var(--red);color:#fff}
+.option:disabled{cursor:default}
+
+.explanation{
+  display:none;background:rgba(108,99,255,.08);
+  border:1px solid rgba(108,99,255,.2);
+  border-radius:12px;padding:14px 18px;margin-top:2px;
+  font-size:13px;color:var(--muted);line-height:1.6;
+}
+.explanation.show{display:flex;gap:10px;align-items:flex-start}
+.explanation .icon{font-size:18px;flex-shrink:0;margin-top:1px}
+
+.quiz-footer{display:flex;justify-content:space-between;align-items:center;margin-top:20px}
+.btn-skip{
+  background:none;border:1px solid var(--border);
+  color:var(--muted);padding:10px 20px;border-radius:10px;
+  font-size:14px;cursor:pointer;transition:all .2s;
+}
+.btn-skip:hover{border-color:var(--muted);color:var(--text)}
+.btn-next{
+  background:var(--accent);color:#fff;border:none;
+  padding:11px 28px;border-radius:10px;font-size:14px;
+  font-weight:600;cursor:pointer;transition:opacity .2s;
+  display:flex;align-items:center;gap:8px;
+}
+.btn-next:hover{opacity:.85}
+.btn-next:disabled{opacity:.35;cursor:default}
+
+/* ── RESULT SCREEN ── */
+.result-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:20px;padding:40px;text-align:center;
+}
+.result-ring{
+  width:130px;height:130px;margin:0 auto 24px;position:relative;
+}
+.result-ring svg{transform:rotate(-90deg)}
+.result-ring circle{fill:none;stroke-width:10}
+.result-ring .rbg{stroke:var(--border)}
+.result-ring .rfg{stroke:var(--accent);stroke-dasharray:345;stroke-dashoffset:345;transition:stroke-dashoffset 1.2s ease}
+.result-pct{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+}
+.result-pct .big{font-size:30px;font-weight:800}
+.result-pct .sml{font-size:11px;color:var(--muted)}
+
+.result-title{font-size:24px;font-weight:700;margin-bottom:6px}
+.result-sub{color:var(--muted);font-size:14px;margin-bottom:28px}
+
+.result-stats{
+  display:grid;grid-template-columns:repeat(3,1fr);
+  gap:12px;margin-bottom:28px;
+}
+.rs-box{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:16px 10px}
+.rs-box .rv{font-size:24px;font-weight:700}
+.rs-box .rl{font-size:11px;color:var(--muted);margin-top:4px}
+.rv.g{color:var(--green)}.rv.r{color:var(--red)}.rv.a{color:var(--accent)}
+
+.review-list{margin-bottom:24px;text-align:left}
+.review-list h3{font-size:14px;color:var(--muted);margin-bottom:12px;font-weight:600;letter-spacing:.5px}
+.review-item{
+  background:var(--bg);border:1px solid var(--border);
+  border-radius:10px;padding:12px 14px;margin-bottom:8px;
+  font-size:13px;
+}
+.review-item .ri-q{color:var(--text);margin-bottom:6px;line-height:1.4}
+.review-item .ri-a{display:flex;gap:16px}
+.ri-correct{color:var(--green);font-size:12px}
+.ri-yours{font-size:12px}
+.ri-yours.wrong{color:var(--red)}
+.ri-yours.correct{color:var(--green)}
+
+.result-btns{display:flex;gap:12px}
+.btn-retry{
+  flex:1;padding:13px;background:linear-gradient(135deg,var(--accent),#8b5cf6);
+  color:#fff;border:none;border-radius:12px;font-size:15px;
+  font-weight:700;cursor:pointer;transition:opacity .2s;
+}
+.btn-retry:hover{opacity:.9}
+.btn-home{
+  flex:1;padding:13px;background:var(--bg);
+  border:1px solid var(--border);color:var(--text);
+  border-radius:12px;font-size:15px;font-weight:600;cursor:pointer;transition:all .2s;
+}
+.btn-home:hover{border-color:var(--accent)}
+
+@media(max-width:480px){
+  .stats-row{flex-wrap:wrap}
+  .category-grid{grid-template-columns:1fr}
+  .result-stats{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ── START ── -->
+<div class="screen active" id="screen-start">
+  <div class="start-card">
+    <div class="logo-icon">🧠</div>
+    <h1>QuizMaster</h1>
+    <p>Test your Computer Science & General Knowledge.<br/>10 questions · 15 seconds each · instant feedback</p>
+
+    <div class="stats-row">
+      <div class="stat-box"><div class="val">10</div><div class="lbl">Questions</div></div>
+      <div class="stat-box"><div class="val">15s</div><div class="lbl">Per Question</div></div>
+      <div class="stat-box"><div class="val">4</div><div class="lbl">Categories</div></div>
+    </div>
+
+    <p style="font-size:13px;color:var(--muted);margin-bottom:12px;text-align:left;font-weight:600;letter-spacing:.5px">PICK CATEGORY</p>
+    <div class="category-grid">
+      <button class="cat-btn selected" data-cat="all" onclick="selectCat(this)">
+        <span class="cat-icon">🌐</span>Mixed (All Topics)
+      </button>
+      <button class="cat-btn" data-cat="cs" onclick="selectCat(this)">
+        <span class="cat-icon">💻</span>Computer Science
+      </button>
+      <button class="cat-btn" data-cat="web" onclick="selectCat(this)">
+        <span class="cat-icon">🌍</span>Web Development
+      </button>
+      <button class="cat-btn" data-cat="logic" onclick="selectCat(this)">
+        <span class="cat-icon">🧩</span>Logic & Aptitude
+      </button>
+    </div>
+
+    <button class="btn-start" onclick="startQuiz()">Start Quiz →</button>
+  </div>
+</div>
+
+<!-- ── QUIZ ── -->
+<div class="screen" id="screen-quiz">
+  <div class="quiz-header">
+    <div class="q-counter">Question <span id="q-num">1</span> of <span id="q-total">10</span></div>
+    <div class="timer-ring">
+      <svg width="56" height="56" viewBox="0 0 56 56">
+        <circle class="bg" cx="28" cy="28" r="22.5"/>
+        <circle class="fg" id="timer-arc" cx="28" cy="28" r="22.5"/>
+      </svg>
+      <div class="timer-num" id="timer-num">15</div>
+    </div>
+    <div class="score-badge">Score <span id="live-score">0</span></div>
+  </div>
+
+  <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+
+  <div class="question-card">
+    <span class="q-tag" id="q-tag">CATEGORY</span>
+    <div class="q-text" id="q-text">Question text here</div>
+  </div>
+
+  <div class="options" id="options"></div>
+
+  <div class="explanation" id="explanation">
+    <span class="icon">💡</span>
+    <span id="expl-text"></span>
+  </div>
+
+  <div class="quiz-footer">
+    <button class="btn-skip" onclick="skipQuestion()">Skip</button>
+    <button class="btn-next" id="btn-next" onclick="nextQuestion()" disabled>
+      Next <span>→</span>
+    </button>
+  </div>
+</div>
+
+<!-- ── RESULT ── -->
+<div class="screen" id="screen-result">
+  <div class="result-card">
+    <div class="result-ring">
+      <svg width="130" height="130" viewBox="0 0 130 130">
+        <circle class="rbg" cx="65" cy="65" r="55"/>
+        <circle class="rfg" id="result-arc" cx="65" cy="65" r="55"/>
+      </svg>
+      <div class="result-pct"><span class="big" id="result-pct">0%</span><span class="sml">score</span></div>
+    </div>
+    <div class="result-title" id="result-title">Well Done!</div>
+    <div class="result-sub" id="result-sub">Here's how you did</div>
+
+    <div class="result-stats">
+      <div class="rs-box"><div class="rv g" id="rs-correct">0</div><div class="rl">✅ Correct</div></div>
+      <div class="rs-box"><div class="rv r" id="rs-wrong">0</div><div class="rl">❌ Wrong</div></div>
+      <div class="rs-box"><div class="rv a" id="rs-skipped">0</div><div class="rl">⏭ Skipped</div></div>
+    </div>
+
+    <div class="review-list">
+      <h3>REVIEW ANSWERS</h3>
+      <div id="review-items"></div>
+    </div>
+
+    <div class="result-btns">
+      <button class="btn-retry" onclick="retryQuiz()">🔄 Retry</button>
+      <button class="btn-home" onclick="goHome()">🏠 Home</button>
+    </div>
+  </div>
+</div>
+
+</div><!-- .app -->
+
+<script>
+// ── QUESTION BANK ─────────────────────────────────────────────────────────
+const ALL_QUESTIONS = [
+  // CS
+  {cat:'cs',q:'What does CPU stand for?',opts:['Central Processing Unit','Core Power Unit','Computer Personal Unit','Central Program Utility'],ans:0,expl:'CPU (Central Processing Unit) is the primary component that executes instructions in a computer.'},
+  {cat:'cs',q:'Which data structure uses LIFO (Last In First Out) order?',opts:['Queue','Stack','Linked List','Tree'],ans:1,expl:'A Stack uses LIFO — the last element pushed is the first one popped out.'},
+  {cat:'cs',q:'What is the time complexity of Binary Search?',opts:['O(n)','O(n²)','O(log n)','O(n log n)'],ans:2,expl:'Binary Search divides the search space in half each step, giving O(log n) complexity.'},
+  {cat:'cs',q:'Which of these is NOT an Object-Oriented Programming concept?',opts:['Encapsulation','Polymorphism','Compilation','Inheritance'],ans:2,expl:'Compilation is a process, not an OOP concept. The 4 pillars are Encapsulation, Abstraction, Inheritance, and Polymorphism.'},
+  {cat:'cs',q:'How many bits are in 1 byte?',opts:['4','16','8','32'],ans:2,expl:'1 byte = 8 bits. This is a fundamental unit of digital information.'},
+  {cat:'cs',q:'What does RAM stand for?',opts:['Read Access Memory','Random Access Memory','Rapid Application Memory','Read And Modify'],ans:1,expl:'RAM (Random Access Memory) is volatile memory used to store data currently in use by the CPU.'},
+  {cat:'cs',q:'Which sorting algorithm has the best average-case time complexity?',opts:['Bubble Sort','Selection Sort','Merge Sort','Insertion Sort'],ans:2,expl:'Merge Sort has O(n log n) average and worst case, making it one of the most efficient sorting algorithms.'},
+  {cat:'cs',q:'In a linked list, what does each node contain?',opts:['Only data','Only a pointer','Data and a pointer to the next node','A key-value pair'],ans:2,expl:'Each node in a linked list holds data and a pointer (reference) to the next node in the sequence.'},
+  // WEB
+  {cat:'web',q:'What does CSS stand for?',opts:['Computer Style Sheets','Creative Style Sheets','Cascading Style Sheets','Colorful Style Sheets'],ans:2,expl:'CSS = Cascading Style Sheets. It describes how HTML elements should be displayed.'},
+  {cat:'web',q:'Which HTML tag is used to create a hyperlink?',opts:['<link>','<href>','<a>','<url>'],ans:2,expl:'The <a> (anchor) tag is used to create hyperlinks in HTML.'},
+  {cat:'web',q:'What does DOM stand for in web development?',opts:['Document Object Model','Data Object Management','Dynamic Output Module','Display Object Method'],ans:0,expl:'DOM = Document Object Model. It represents the page so programs can change the document structure, style, and content.'},
+  {cat:'web',q:'Which JavaScript method selects an element by its ID?',opts:['querySelector()','getElement()','getElementById()','selectById()'],ans:2,expl:'document.getElementById() is the standard method to select a single element by its unique ID.'},
+  {cat:'web',q:'What does API stand for?',opts:['Application Programming Interface','Applied Program Integration','Automated Protocol Interface','Application Process Input'],ans:0,expl:'API = Application Programming Interface — a set of rules that allows different software applications to communicate.'},
+  {cat:'web',q:'Which CSS property controls the space between elements (outside border)?',opts:['padding','spacing','margin','border-space'],ans:2,expl:'margin controls space outside the element\'s border. padding controls space inside the border.'},
+  {cat:'web',q:'In React, what is used to manage state in a functional component?',opts:['this.state','useState() hook','setState()','useEffect()'],ans:1,expl:'useState() is a React hook that lets you add state to functional components.'},
+  {cat:'web',q:'What does HTTP stand for?',opts:['HyperText Transfer Protocol','High Technology Text Protocol','Hyperlink Transfer Protocol','HyperText Transmission Process'],ans:0,expl:'HTTP = HyperText Transfer Protocol — the foundation of data communication on the World Wide Web.'},
+  // LOGIC
+  {cat:'logic',q:'If A > B and B > C, which statement is definitely true?',opts:['C > A','A > C','B = C','A = C'],ans:1,expl:'By transitivity: if A > B and B > C, then A > C.'},
+  {cat:'logic',q:'What is 2⁸ (2 to the power of 8)?',opts:['128','256','512','64'],ans:1,expl:'2⁸ = 2×2×2×2×2×2×2×2 = 256. Powers of 2 are fundamental in computing.'},
+  {cat:'logic',q:'A for loop runs from i=0 to i<5. How many times does it execute?',opts:['4','6','5','3'],ans:2,expl:'i = 0,1,2,3,4 — that is 5 iterations. The loop stops when i reaches 5 (i<5 is false).'},
+  {cat:'logic',q:'What is the output of: console.log(typeof null) in JavaScript?',opts:['"null"','"undefined"','"object"','"boolean"'],ans:2,expl:'This is a famous JS quirk — typeof null returns "object", even though null is not an object. It\'s considered a bug in the language.'},
+  {cat:'logic',q:'Which of these is a prime number?',opts:['15','21','37','49'],ans:2,expl:'37 is prime — divisible only by 1 and itself. 15=3×5, 21=3×7, 49=7×7.'},
+  {cat:'logic',q:'If a function calls itself, what concept does it demonstrate?',opts:['Iteration','Looping','Recursion','Polymorphism'],ans:2,expl:'Recursion is when a function calls itself. It must have a base case to stop, otherwise it causes a stack overflow.'},
+];
+
+// ── STATE ─────────────────────────────────────────────────────────────────
+let questions=[], current=0, score=0, correct=0, wrong=0, skipped=0;
+let timerInterval=null, timeLeft=15, answered=false;
+let userAnswers=[];
+let selectedCat='all';
+
+// ── HELPERS ───────────────────────────────────────────────────────────────
+function shuffle(arr){return [...arr].sort(()=>Math.random()-.5)}
+
+function show(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function selectCat(btn){
+  document.querySelectorAll('.cat-btn').forEach(b=>b.classList.remove('selected'));
+  btn.classList.add('selected');
+  selectedCat = btn.dataset.cat;
+}
+
+// ── START ─────────────────────────────────────────────────────────────────
+function startQuiz(){
+  let pool = selectedCat==='all' ? ALL_QUESTIONS : ALL_QUESTIONS.filter(q=>q.cat===selectedCat);
+  if(pool.length < 10) pool = [...pool,...ALL_QUESTIONS].slice(0,20);
+  questions = shuffle(pool).slice(0,10);
+  current=0; score=0; correct=0; wrong=0; skipped=0; userAnswers=[];
+  show('screen-quiz');
+  loadQuestion();
+}
+
+// ── QUESTION ──────────────────────────────────────────────────────────────
+function loadQuestion(){
+  if(current >= questions.length){endQuiz();return;}
+  answered = false;
+  const q = questions[current];
+  const total = questions.length;
+
+  document.getElementById('q-num').textContent = current+1;
+  document.getElementById('q-total').textContent = total;
+  document.getElementById('progress-fill').style.width = (current/total*100)+'%';
+  document.getElementById('live-score').textContent = score;
+  document.getElementById('q-tag').textContent = {cs:'💻 CS Basics',web:'🌍 Web Dev',logic:'🧩 Logic'}[q.cat]||q.cat;
+  document.getElementById('q-text').textContent = q.q;
+
+  const expl = document.getElementById('explanation');
+  expl.classList.remove('show');
+
+  document.getElementById('btn-next').disabled = true;
+
+  // render options
+  const optEl = document.getElementById('options');
+  const labels = ['A','B','C','D'];
+  optEl.innerHTML = q.opts.map((opt,i)=>`
+    <button class="option" onclick="selectAnswer(${i})" id="opt-${i}">
+      <span class="opt-label">${labels[i]}</span>
+      ${opt}
+    </button>`).join('');
+
+  startTimer();
+}
+
+// ── TIMER ─────────────────────────────────────────────────────────────────
+function startTimer(){
+  clearInterval(timerInterval);
+  timeLeft = 15;
+  updateTimerUI();
+  timerInterval = setInterval(()=>{
+    timeLeft--;
+    updateTimerUI();
+    if(timeLeft<=0){clearInterval(timerInterval);autoFail();}
+  },1000);
+}
+
+function updateTimerUI(){
+  const arc = document.getElementById('timer-arc');
+  const num = document.getElementById('timer-num');
+  const circ = 141;
+  const offset = circ - (timeLeft/15)*circ;
+  arc.style.strokeDashoffset = offset;
+  num.textContent = timeLeft;
+  // colour warning
+  if(timeLeft<=5) arc.style.stroke='#ff5e5e';
+  else if(timeLeft<=8) arc.style.stroke='#f5a623';
+  else arc.style.stroke='var(--accent)';
+  num.style.color = timeLeft<=5?'#ff5e5e':timeLeft<=8?'#f5a623':'var(--text)';
+}
+
+function autoFail(){
+  if(answered) return;
+  answered = true;
+  skipped++;
+  userAnswers.push({q:questions[current],chosen:-1,correct:questions[current].ans});
+  // show correct
+  document.getElementById('opt-'+questions[current].ans).classList.add('correct');
+  showExplanation();
+  document.getElementById('btn-next').disabled=false;
+}
+
+// ── ANSWER ────────────────────────────────────────────────────────────────
+function selectAnswer(idx){
+  if(answered) return;
+  answered = true;
+  clearInterval(timerInterval);
+
+  const q = questions[current];
+  const opts = document.querySelectorAll('.option');
+  opts.forEach(o=>o.disabled=true);
+
+  if(idx===q.ans){
+    opts[idx].classList.add('correct');
+    const bonus = Math.ceil((timeLeft/15)*10);
+    score += 10 + bonus;
+    correct++;
+    userAnswers.push({q,chosen:idx,correct:q.ans,status:'correct'});
+  } else {
+    opts[idx].classList.add('wrong');
+    opts[q.ans].classList.add('correct');
+    wrong++;
+    userAnswers.push({q,chosen:idx,correct:q.ans,status:'wrong'});
+  }
+
+  document.getElementById('live-score').textContent = score;
+  showExplanation();
+  document.getElementById('btn-next').disabled=false;
+}
+
+function showExplanation(){
+  const expl = document.getElementById('explanation');
+  document.getElementById('expl-text').textContent = questions[current].expl;
+  expl.classList.add('show');
+}
+
+function skipQuestion(){
+  if(answered) return;
+  clearInterval(timerInterval);
+  answered = true;
+  skipped++;
+  userAnswers.push({q:questions[current],chosen:-1,correct:questions[current].ans,status:'skipped'});
+  document.getElementById('opt-'+questions[current].ans).classList.add('correct');
+  document.querySelectorAll('.option').forEach(o=>o.disabled=true);
+  showExplanation();
+  document.getElementById('btn-next').disabled=false;
+}
+
+function nextQuestion(){
+  current++;
+  loadQuestion();
+}
+
+// ── END ───────────────────────────────────────────────────────────────────
+function endQuiz(){
+  clearInterval(timerInterval);
+  const pct = Math.round((correct/questions.length)*100);
+
+  document.getElementById('result-pct').textContent = pct+'%';
+  document.getElementById('rs-correct').textContent = correct;
+  document.getElementById('rs-wrong').textContent = wrong;
+  document.getElementById('rs-skipped').textContent = skipped;
+
+  const messages = [
+    {min:90,title:'Outstanding! 🏆',sub:'You\'re a Quiz Champion!'},
+    {min:70,title:'Great Job! 🎉',sub:'You really know your stuff.'},
+    {min:50,title:'Good Effort! 💪',sub:'Keep practising and you\'ll ace it.'},
+    {min:0, title:'Keep Going! 📚',sub:'Every attempt makes you smarter.'},
+  ];
+  const msg = messages.find(m=>pct>=m.min);
+  document.getElementById('result-title').textContent = msg.title;
+  document.getElementById('result-sub').textContent = msg.sub;
+
+  // animate ring
+  setTimeout(()=>{
+    const circumference = 345;
+    const offset = circumference - (pct/100)*circumference;
+    document.getElementById('result-arc').style.strokeDashoffset = offset;
+  },200);
+
+  // review
+  const rev = document.getElementById('review-items');
+  rev.innerHTML = userAnswers.map((a,i)=>{
+    const labels=['A','B','C','D'];
+    const yourLabel = a.chosen>=0 ? labels[a.chosen]+') '+a.q.opts[a.chosen] : 'Skipped / Timed out';
+    const corrLabel = labels[a.correct]+') '+a.q.opts[a.correct];
+    const yourClass = a.status==='correct'?'correct':'wrong';
+    return `<div class="review-item">
+      <div class="ri-q">${i+1}. ${a.q.q}</div>
+      <div class="ri-a">
+        <span class="ri-correct">✅ ${corrLabel}</span>
+        <span class="ri-yours ${yourClass}">${a.status==='correct'?'':'❌ You: '+yourLabel}</span>
+      </div>
+    </div>`;
+  }).join('');
+
+  show('screen-result');
+}
+
+function retryQuiz(){startQuiz()}
+function goHome(){show('screen-start')}
+</script>
+</body>
+</html>
